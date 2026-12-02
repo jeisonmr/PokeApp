@@ -30,7 +30,7 @@ const { border, tag, colorBar, bgCardInternal } = cardThemes[typeKey[0]];
     </Typographi>
     <Typographi
       component="p"
-      className="text-txt-description4 font-primary-300 text-white/30"
+      className="text-txt-description4 font-primary-300 text-white/70"
     >
       Total <span class="font-primary-600 text-txt-description3 text-white pl-0.5"
         >{data.stats.reduce((acc: number, stat: any) => acc + stat.base_stat, 0)}</span
@@ -44,7 +44,7 @@ const { border, tag, colorBar, bgCardInternal } = cardThemes[typeKey[0]];
       <div class="flex justify-between gap-2 items-center">
         <Typographi
           component="h4"
-          className="text-txt-description3 font-primary-300 text-white/30 w-[15%] capitalize"
+          className="text-txt-description3 font-primary-300 text-white/70 w-[15%] capitalize"
         >
           {stat.name.replace('-', ' ')}
         </Typographi>
@@ -55,7 +55,7 @@ const { border, tag, colorBar, bgCardInternal } = cardThemes[typeKey[0]];
           {base_stat}
         </Typographi>
         <div class="barra w-[80%] h-1 bg-white/30 rounded-xs">
-          <div class={`${colorBar} h-1 rounded-xs`} style={`width: ${base_stat > 100 ? 100 : base_stat}%`}></div>
+          <div class={`${colorBar} h-1 rounded-xs`} style={`width: ${Math.min(100, Math.round((base_stat / 255) * 100))}%`}></div>
         </div>
       </div>
     ))

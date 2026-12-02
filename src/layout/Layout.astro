@@ -16,7 +16,7 @@ export interface LayoutProps {
 	mainClass?: string;
 }
 
-const { title, description, className, canonical, image, url, keywords, mainClass } = Astro.props;
+const { title, description, className = "", canonical, image, url, keywords, mainClass = "" } = Astro.props;
 ---
 
 <html lang="es">
@@ -34,7 +34,7 @@ const { title, description, className, canonical, image, url, keywords, mainClas
 		<meta name="robots" content="index, follow" />
 
 		<!-- Canonical URL -->
-		<link rel="canonical" href={canonical || Astro.url.origin} />
+		<link rel="canonical" href={canonical || Astro.url.href} />
 		
 		<!-- Favicon -->
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -51,13 +51,13 @@ const { title, description, className, canonical, image, url, keywords, mainClas
 		<title>{title || 'PokeWeb'}</title>
 		
 		<!-- Client Router -->
-		<ClientRouter transition:name="hero" />
+		<ClientRouter />
 	</head>
-	<body class={`LayoutStyle	${className}`}>
+	<body class={`LayoutStyle ${className}`.trim()}>
 		<header>
 			<Nav />
 		</header>
-		<main id="main-content" class={`${mainClass}`}>
+		<main id="main-content" class={mainClass}>
 			<slot />
 		</main>
 		<Footer />

@@ -1,75 +1,31 @@
 // ========================================
-// 1. VARIABLES GLOBALES
+// 1. FUNCIÓN DE FILTRADO
 // ========================================
-let pokemonsData = [];       // Todos los Pokémon con detalles (viene de index.astro)
-let initialized = false;      // Bandera para evitar inicializar 2 veces
-let originalCards = [];       // Guardar las tarjetas originales
-
-// ========================================
-// 2. NORMALIZAR TIPOS (de inglés a español)
-// ========================================
-function normalizeType(type) {
-  const typeMap = {
-    'normal': 'normal',
-    'grass': 'planta',
-    'fire': 'fuego',
-    'water': 'agua',
-    'electric': 'eléctrico',
-    'ice': 'hielo',
-    'fighting': 'lucha',
-    'poison': 'veneno',
-    'ground': 'tierra',
-    'flying': 'volador',
-    'psychic': 'psíquico',
-    'bug': 'bicho',
-    'rock': 'roca',
-    'ghost': 'fantasma',
-    'dragon': 'dragón',
-    'dark': 'siniestro',
-    'steel': 'acero',
-    'fairy': 'hada'
-  };
-  return type.map(t => typeMap[t] || t);
-}
-
-// ========================================
-// 3. FUNCIÓN DE FILTRADO
-// ========================================
-function filterPokemons(searchTerm, typeFilter, generationFilter) {
+function matchesPokemon(pokemon, searchTerm, typeFilter, generationFilter) {
   const term = searchTerm.toLowerCase().trim();
-  
-  return pokemonsData.filter((pokemon) => {
-    // Filtrar por nombre
-    const matchesName = pokemon.name.toLowerCase().includes(term);
-    
-    // Filtrar por número
-    const matchesNumber = pokemon.number.toString().includes(term);
-    
-    // Filtrar por tipo
-    const matchesType = typeFilter 
-      ? pokemon.type.some(t => t.toLowerCase() === typeFilter.toLowerCase())
-      : true;
-    
-    // Filtrar por generación
-    const matchesGeneration = generationFilter
-      ? pokemon.generation === generationFilter
-      : true;
-    
-    // Si hay búsqueda de texto, coincide si nombre o número coinciden
-    const matchesSearch = term === '' || matchesName || matchesNumber;
-    
-    return matchesSearch && matchesType && matchesGeneration;
-  });
+  const matchesName = pokemon.name.toLowerCase().includes(term);
+  const matchesNumber = pokemon.number.includes(term);
+  const matchesSearch = term === '' || matchesName || matchesNumber;
+
+  const matchesType = typeFilter
+    ? pokemon.types.some((t) => t.toLowerCase() === typeFilter.toLowerCase())
+    : true;
+
+  const matchesGeneration = generationFilter
+    ? pokemon.generation === generationFilter
+    : true;
+
+  return matchesSearch && matchesType && matchesGeneration;
 }
 
 // ========================================
-// 4. ACTUALIZAR VISUAL DE TAGS
+// 2. ACTUALIZAR VISUAL DE TAGS
 // ========================================
 function updateFilterTags(typeFilter, generationFilter) {
   const generationTag = document.getElementById('generationTag');
   const typeTag = document.getElementById('typeTag');
   const clearFilters = document.getElementById('clearFilters');
-  
+
   if (generationTag) {
     if (generationFilter) {
       generationTag.classList.remove('hidden');
@@ -78,7 +34,7 @@ function updateFilterTags(typeFilter, generationFilter) {
       generationTag.classList.add('hidden');
     }
   }
-  
+
   if (typeTag) {
     if (typeFilter) {
       typeTag.classList.remove('hidden');
@@ -87,162 +43,97 @@ function updateFilterTags(typeFilter, generationFilter) {
       typeTag.classList.add('hidden');
     }
   }
-  
+
   if (clearFilters) {
-    if (typeFilter || generationFilter) {
-      clearFilters.classList.remove('hidden');
-    } else {
-      clearFilters.classList.add('hidden');
-    }
+    clearFilters.classList.toggle('hidden', !(typeFilter || generationFilter));
   }
 }
 
 // ========================================
-// 5. LIMPIAR TODOS LOS FILTROS
-// ========================================
-function clearAllFilters() {
-  const searchInput = document.getElementById('searchInput');
-  const typeSelect = document.getElementById('typeSelect');
-  const generationSelect = document.getElementById('generationSelect');
-  
-  if (searchInput) searchInput.value = '';
-  if (typeSelect) typeSelect.value = '';
-  if (generationSelect) generationSelect.value = '';
-  
-  // Disparar evento para actualizar el filtrado
-  const event = new Event('input');
-  searchInput.dispatchEvent(event);
-  
-  const changeEvent = new Event('change');
-  if (typeSelect) typeSelect.dispatchEvent(changeEvent);
-  if (generationSelect) generationSelect.dispatchEvent(changeEvent);
-}
-
-// ========================================
-// 6. FUNCIÓN PRINCIPAL (INICIALIZACIÓN)
+// 3. INICIALIZACIÓN
 // ========================================
 function initSearchFilter() {
+  const form = document.getElementById('searchFilterForm');
   const searchInput = document.getElementById('searchInput');
   const typeSelect = document.getElementById('typeSelect');
   const generationSelect = document.getElementById('generationSelect');
-  const pokemonList = document.querySelector('.grid');
+  const pokemonList = document.getElementById('pokemon-grid');
+  const countElement = document.getElementById('pokemon-count');
   const clearFilters = document.getElementById('clearFilters');
-  
-  if (!searchInput || !pokemonList) {
-    // console.warn('Search input or pokemon list not found');
+
+  if (!searchInput || !pokemonList || form?.dataset.initialized === 'true') {
     return;
   }
-  
-  // Si ya está inicializado, no hacer nada
-  if (initialized) {
-    // console.log('Search filter already initialized');
-    return;
+
+  if (form) {
+    form.dataset.initialized = 'true';
+    form.addEventListener('submit', (e) => e.preventDefault());
   }
-  
-  initialized = true;
-  
-  // Esperar a que los datos estén disponibles
-  const checkData = setInterval(() => {
-    if (window.pokemonsData && window.pokemonsData.length > 0) {
-      pokemonsData = window.pokemonsData;
-      clearInterval(checkData);
-    }
-  }, 100);
-  
-  // Timeout para evitar espera infinita
-  setTimeout(() => clearInterval(checkData), 5000);
-  
+
+  const cards = Array.from(pokemonList.querySelectorAll('li[data-name]'));
+  const cardIndex = cards.map((card) => ({
+    el: card,
+    name: card.dataset.name || '',
+    number: card.dataset.number || '',
+    types: (card.dataset.types || '').split(',').filter(Boolean),
+    generation: card.dataset.generation || '',
+  }));
+
   function filterAndRender() {
     const searchTerm = searchInput.value;
     const typeFilter = typeSelect ? typeSelect.value : '';
     const generationFilter = generationSelect ? generationSelect.value : '';
-    
-    const filtered = filterPokemons(searchTerm, typeFilter, generationFilter);
-    const filteredNames = new Set(filtered.map(p => p.name));
-    
-    // console.log('Search term:', searchTerm);
-    // console.log('Type filter:', typeFilter);
-    // console.log('Generation filter:', generationFilter);
-    // console.log('Filtered count:', filtered.length);
-    
-    // Actualizar visibilidad de tags
-    updateFilterTags(typeFilter, generationFilter);
-    
-    // Actualizar contador
-    const countElement = document.querySelector('h3');
-    if (countElement) {
-      countElement.innerHTML = `${filtered.length} Pókemon <span class="tex-white">encontrados</span>`;
-    }
-    
-    // Ocultar/mostrar paginador según si hay filtros activos
-    const paginationComponent = document.querySelector('.pagination-component');
-    const containerCards = pokemonList;
-    const hasActiveFilter = searchTerm !== '' || typeFilter !== '' || generationFilter !== '';
-    
-    if (paginationComponent) {
-      if (hasActiveFilter) {
-        paginationComponent.style.display = 'none';
-      } else {
-        paginationComponent.style.display = 'flex';
-      }
-    }
-    
-    // Mostrar todas las tarjetas cuando no hay filtros activos
-    if (!hasActiveFilter) {
-      const cards = pokemonList.querySelectorAll('li');
-      cards.forEach((card) => {
-        card.style.display = 'block';
-      });
-    }
-    
-    // Ocultar/mostrar tarjetas por nombre
-    const cards = pokemonList.querySelectorAll('li');
-    cards.forEach((card) => {
-      const link = card.querySelector('a');
-      if (link) {
-        const href = link.getAttribute('href');
-        const name = href ? href.split('/').pop().split('?')[0] : '';
-        
-        if (filteredNames.has(name)) {
-          card.style.display = 'block';
-        } else {
-          card.style.display = 'none';
-        }
-      }
-    });
-  }
-  
-  searchInput.addEventListener('input', filterAndRender);
-  
-  if (typeSelect) {
-    typeSelect.addEventListener('change', filterAndRender);
-  }
-  
-  if (generationSelect) {
-    generationSelect.addEventListener('change', filterAndRender);
-  }
-  
-  if (clearFilters) {
-    clearFilters.addEventListener('click', (e) => {
-      e.preventDefault();
-      clearAllFilters();
-    });
-  }
-}
+    const hasActiveFilter = searchTerm.trim() !== '' || typeFilter !== '' || generationFilter !== '';
 
-// Ejecutar cuando el DOM esté listo y también en cada navegación de página
-if (typeof window !== 'undefined') {
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initSearchFilter);
-  } else {
-    initSearchFilter();
+    updateFilterTags(typeFilter, generationFilter);
+
+    const paginationComponent = document.querySelector('.pagination-component');
+
+    if (!hasActiveFilter) {
+      if (countElement) {
+        countElement.innerHTML = `${cardIndex.length} Pókemon <span class="text-white">encontrados</span>`;
+      }
+      if (window.__pokePagination?.refresh) {
+        window.__pokePagination.refresh();
+      } else {
+        cardIndex.forEach(({ el }) => {
+          el.style.display = 'block';
+        });
+      }
+      return;
+    }
+
+    if (paginationComponent) {
+      paginationComponent.style.display = 'none';
+    }
+
+    let matchCount = 0;
+    cardIndex.forEach((pokemon) => {
+      const matched = matchesPokemon(pokemon, searchTerm, typeFilter, generationFilter);
+      pokemon.el.style.display = matched ? 'block' : 'none';
+      if (matched) matchCount++;
+    });
+
+    if (countElement) {
+      countElement.innerHTML = `${matchCount} Pókemon <span class="text-white">encontrados</span>`;
+    }
   }
-  
-  // Re-inicializar en cada navegación de Astro ClientRouter
-  document.addEventListener('astro:page-load', () => {
-    initialized = false; // Resetear flag para permitir re-inicialización
-    initSearchFilter();
+
+  searchInput.addEventListener('input', filterAndRender);
+  typeSelect?.addEventListener('change', filterAndRender);
+  generationSelect?.addEventListener('change', filterAndRender);
+
+  clearFilters?.addEventListener('click', (e) => {
+    e.preventDefault();
+    searchInput.value = '';
+    if (typeSelect) typeSelect.value = '';
+    if (generationSelect) generationSelect.value = '';
+    filterAndRender();
   });
 }
 
-export default { filterPokemons };
+if (typeof window !== 'undefined') {
+  document.addEventListener('astro:page-load', initSearchFilter);
+}
+
+export default { matchesPokemon };

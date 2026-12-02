@@ -1,9 +1,10 @@
 ---
 import Banner from '@/components/blocks/Banner.astro';
-import Layout from '../../layout/Layout.astro';
+import Layout from '@/layout/Layout.astro';
 import { getNamePokemon, getPokemonLimit, getSpecies, getTypesPokemon, getEvolutionPokemon } from '@/services/api.services';
 import { COUNT_POKEMONS } from '@/utils/constants/services.constans';
-import Typoografi from '@core/components/Typographi/Typographi.astro';
+import { calculateTypeAffinities } from '@/utils/pokemon/affinities';
+import Typographi from '@core/components/Typographi/Typographi.astro';
 import CardBaseStatistics from '@/components/ui/CardBaseStatistics.astro';
 import CardSkills from '@/components/ui/CardSkills.astro';
 import CardTypeAffinities from '@/components/ui/CardTypeAffinities.astro';
@@ -24,44 +25,33 @@ export async function getStaticPaths() {
   }));
 }
 
-const { name, url } = Astro.props as {name: string; url: string;};
+const { name } = Astro.props as { name: string; url: string };
 
-const dataStats = await getNamePokemon(name);
-const species = await getSpecies(name);
-const primaryType: any[] | string  = dataStats.types || "normal";
+const [dataStats, species] = await Promise.all([
+  getNamePokemon(name),
+  getSpecies(name),
+]);
+
+const primaryType: any[] | string = dataStats.types || "normal";
+const rawDescription =
+  species?.flavor_text_entries?.find(({ language }) => language.name === "es")?.flavor_text ||
+  species?.flavor_text_entries?.find(({ language }) => language.name === "en")?.flavor_text;
+
 const dataSinglePokemon = {
   name: dataStats.name,
-  image: dataStats.sprites.other?.dream_world.front_default,
+  image: dataStats.sprites.other?.dream_world.front_default
+    || dataStats.sprites.other?.['official-artwork']?.front_default
+    || dataStats.sprites.front_default,
   type: primaryType,
   number: dataStats.id,
-  description: species?.flavor_text_entries?.find(({language}: { language: { name: string } }) => {
-    return language.name === "es" || language.name === "en";
-  })?.flavor_text
+  description: rawDescription?.replace(/[\n\f\r]+/g, " ").trim(),
 };
 
-// Obtener tipos del Pokémon en paralelo
+// Obtener tipos del Pokémon en paralelo y combinar sus afinidades
 const affinities = await Promise.all(
   dataStats.types.map(({ type }) => getTypesPokemon(type.name))
 );
-
-// Validar que existan afinidades antes de extraer damage_relations
-const firstTypeRelations = affinities[0]?.damage_relations || {
-  double_damage_to: [],
-  double_damage_from: [],
-  half_damage_to: [],
-  half_damage_from: [],
-  no_damage_to: [],
-  no_damage_from: [],
-};
-
-const damageRelations = {
-  doubleDamageTo: firstTypeRelations.double_damage_to,
-  doubleDamageFrom: firstTypeRelations.double_damage_from,
-  halfDamageTo: firstTypeRelations.half_damage_to,
-  halfDamageFrom: firstTypeRelations.half_damage_from,
-  noDamageTo: firstTypeRelations.no_damage_to,
-  noDamageFrom: firstTypeRelations.no_damage_from,
-};
+const damageRelations = calculateTypeAffinities(affinities);
 
 const evolution = await getEvolutionPokemon(dataStats.id);
 ---
@@ -80,12 +70,12 @@ const evolution = await getEvolutionPokemon(dataStats.id);
   <Banner singlePage={true} dataPokemon={dataSinglePokemon} />
 
   <section id="affinities-base" class="block-padding-medium-x flex flex-col gap-2">
-    <Typoografi 
+    <Typographi 
       component="h2" 
       className="text-txt-title2 font-primary-600 text-white"
     >
      Conoce a {name}
-    </Typoografi>
+    </Typographi>
 
     <div class="w-full h-auto flex movil:flex-col desktop:flex-row gap-2">
       <CardBaseStatistics 
@@ -102,19 +92,19 @@ const evolution = await getEvolutionPokemon(dataStats.id);
   </section>
 
   <section class="block-padding-medium-x flex flex-col gap-1">
-    <Typoografi 
+    <Typographi 
       component="h2" 
       className="text-txt-title2 font-primary-600 text-white"
     >
       Afinidades de tipo
-    </Typoografi>
+    </Typographi>
 
-    <Typoografi 
+    <Typographi 
       component="p" 
-      className="text-txt-description3 font-primary-600 text-white/50"
+      className="text-txt-description3 font-primary-600 text-white/70"
     >
-      Sigue la evolución de la familia de <span class="capitalize">{name}</span>
-    </Typoografi>
+      Efectividad de tipos para <span class="capitalize">{name}</span>
+    </Typographi>
     
     <div class="w-full grid movil:grid-cols-1 desktop:grid-cols-3 gap-2">
       {
@@ -193,12 +183,12 @@ const evolution = await getEvolutionPokemon(dataStats.id);
   </section>
 
   <section class="block-padding-medium-x flex flex-col gap-2">
-    <Typoografi 
+    <Typographi 
       component="h2" 
       className="text-txt-title2 font-primary-600 text-white"
     >
       Evolución
-    </Typoografi>
+    </Typographi>
     <ul class="w-full grid movil:grid-cols-1 desktop:grid-cols-3 gap-2">
     {
       evolution.map((pokemon: any) => (

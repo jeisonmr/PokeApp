@@ -2,49 +2,40 @@ import Swiper from 'swiper';
 import { Autoplay, EffectFade, Navigation, Pagination } from "swiper/modules";
 
 export function initSwiper() {
-  const selector = ".swiper";
-  const swiper = document.querySelector(selector);
+  const swipers = document.querySelectorAll('.swiper');
 
-  if (swiper) {
-    // Evitar inicializar múltiples veces
-    if (swiper.getAttribute("data-initialized") === "true") {
+  swipers.forEach((swiperEl) => {
+    if (swiperEl.getAttribute('data-initialized') === 'true') {
       return;
     }
 
-    swiper.setAttribute("data-initialized", "true");
-    const optionsJson = swiper.getAttribute('data-options') || '{}';
+    swiperEl.setAttribute('data-initialized', 'true');
+    const optionsJson = swiperEl.getAttribute('data-options') || '{}';
     let customOptions = {};
 
     try {
-      customOptions = swiper.getAttribute('data-options') ? JSON.parse(optionsJson) : {};
+      customOptions = JSON.parse(optionsJson);
     } catch (e) {
       console.warn('Invalid JSON in data-options:', e);
     }
 
-    const nextEl = swiper.querySelector('.swiper-button-next');
-    const prevEl = swiper.querySelector('.swiper-button-prev');
-    const paginationEl = swiper.querySelector('.swiper-pagination');
+    const nextEl = swiperEl.querySelector('.swiper-button-next');
+    const prevEl = swiperEl.querySelector('.swiper-button-prev');
+    const paginationEl = swiperEl.querySelector('.swiper-pagination');
 
-    new Swiper(swiper, {
+    new Swiper(swiperEl, {
       ...customOptions,
+      ...(nextEl && prevEl ? { navigation: { nextEl, prevEl } } : {}),
+      ...(paginationEl ? { pagination: { el: paginationEl, clickable: true } } : {}),
       modules: [Navigation, Pagination, Autoplay, EffectFade],
     });
-  }
+  });
 }
 
-// Ejecutar cuando el DOM esté listo y también en cada navegación de página
 if (typeof window !== 'undefined') {
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initSwiper);
-  } else {
-    initSwiper();
-  }
-  
-  // Re-inicializar en cada navegación de Astro ClientRouter
   document.addEventListener('astro:page-load', () => {
-    // Limpiar marcadores de inicialización previos
-    document.querySelectorAll('.swiper').forEach(swiper => {
-      swiper.removeAttribute('data-initialized');
+    document.querySelectorAll('.swiper').forEach((swiperEl) => {
+      swiperEl.removeAttribute('data-initialized');
     });
     initSwiper();
   });

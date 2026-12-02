@@ -9,7 +9,7 @@
       "@core/*": ["./src/@core/*"],
       "@components/*": ["./src/components/*"],
       "@media/*": ["./public/*"],
-      "@layouts/*": ["./src/layouts/*"],
+      "@layouts/*": ["./src/layout/*"],
       "@utils/*": ["./src/utils/*"]
     }
   }

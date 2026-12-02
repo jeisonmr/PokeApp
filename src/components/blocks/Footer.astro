@@ -1,16 +1,15 @@
 ---
-import Typography  from "@core/components/Typographi/Typographi.astro";
 import data from "@/data/data.json";
 import Icon from "@core/components/Icon/Icon.astro";
 import { github, linkedin } from "@/data/data.json";
 ---
 
 <footer class="block-padding-x pb-4 pt-10 grid grid-cols-1 desktop:grid-cols-3 justify-center items-center gap-2">
-  <div  class="flex gap-1 justify-center desktop:justify-start">
+  <div class="flex gap-1 justify-center desktop:justify-start">
     <a 
       href={github} 
       target="_blank" 
-      rel="follow referrer" 
+      rel="noopener noreferrer" 
       aria-label="GitHub"
     >
     <Icon 
@@ -21,7 +20,7 @@ import { github, linkedin } from "@/data/data.json";
     <a 
       href={linkedin} 
       target="_blank" 
-      rel="follow referrer" 
+      rel="noopener noreferrer" 
       aria-label="LinkedIn"
     >
     <Icon 
@@ -30,11 +29,8 @@ import { github, linkedin } from "@/data/data.json";
     />
     </a>
   </div>
-  <Typography
-    component="h4"
-    className="text-center font-primary-600 text-white"
-  >
-    {data.author} © 2026 Todos los derechos reservados 
+  <div class="text-center font-primary-600 text-white">
+    <p>{data.author} © 2026 Todos los derechos reservados</p>
     <p class="mt-1">Desarrollado con <span class="animate-pulse">💛💙❤️</span></p>
-  </Typography>
+  </div>
 </footer>

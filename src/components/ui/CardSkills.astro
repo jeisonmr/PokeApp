@@ -2,6 +2,7 @@
 import Icon from "@/@core/components/Icon/Icon.astro";
 import Typographi from "@/@core/components/Typographi/Typographi.astro";
 import { cardThemes } from "@/models/themes/cardThemes";
+import { fetchWithCache } from "@/services/api.services";
 import { normalizeType } from "@/utils/banner/banner";
 
 export interface CardSkillsProps {
@@ -13,6 +14,23 @@ export interface CardSkillsProps {
 const { type, className, data } = Astro.props as CardSkillsProps;
 const typeKey = normalizeType([type]);
 const { border, tag, bgCardInternal } = cardThemes[typeKey[0]];
+
+const abilitiesData = await Promise.all(
+  data.abilities.map(async (ability: any) => {
+    const descriptionData = await fetchWithCache<any>(ability.ability.url);
+    const entry =
+      descriptionData.effect_entries?.find((e: any) => e.language?.name === "es")?.short_effect ||
+      descriptionData.flavor_text_entries?.find((e: any) => e.language?.name === "es")?.flavor_text ||
+      descriptionData.effect_entries?.find((e: any) => e.language?.name === "en")?.short_effect ||
+      descriptionData.effect_entries?.find((e: any) => e.language?.name === "en")?.effect ||
+      "No registra habilidades especiales en esta generación.";
+
+    return {
+      name: ability.ability.name,
+      description: entry.replace(/[\n\f\r]+/g, " ").trim(),
+    };
+  })
+);
 ---
 
 <article 
@@ -32,35 +50,28 @@ const { border, tag, bgCardInternal } = cardThemes[typeKey[0]];
 
   <div class="flex flex-col gap-2">
     {
-      data.abilities.map(async (ability: any) => {
-        const apiDescription = ability.ability.url;
-        const description = await fetch(apiDescription);
-        const descriptionData = await description.json();
-
-        return(
-          <div class="flex gap-1">
-            <div class={`${tag?.bgTag} p-0.5 w-fit h-fit rounded-xs`}>
-              <Icon icon={typeKey[0]} className="min-w-2.5 h-2.5" />
-            </div>
-            <div class="flex flex-col gap-[0.2rem]">
-              <Typographi 
-                component="p"
-                className="text-white text-txt-description2 font-primary-300 capitalize"
-              >
-                {ability.ability.name}
-              </Typographi>
-
-              <Typographi 
-                component="p"
-                className="text-white/50 text-txt-description3 font-primary-300 capitalize"
-              >
-                {descriptionData.effect_entries[0]?.effect || 'No registra habilidades especiales en esta generación.'}
-              </Typographi>
-            </div>
+      abilitiesData.map((ability) => (
+        <div class="flex gap-1">
+          <div class={`${tag?.bgTag} p-0.5 w-fit h-fit rounded-xs`}>
+            <Icon icon={typeKey[0] as any} className="min-w-2.5 h-2.5" />
           </div>
-        )
-      }
-      )
+          <div class="flex flex-col gap-[0.2rem]">
+            <Typographi 
+              component="p"
+              className="text-white text-txt-description2 font-primary-300 capitalize"
+            >
+              {ability.name}
+            </Typographi>
+
+            <Typographi 
+              component="p"
+              className="text-white/70 text-txt-description3 font-primary-300"
+            >
+              {ability.description}
+            </Typographi>
+          </div>
+        </div>
+      ))
     }
   </div>
 </article>

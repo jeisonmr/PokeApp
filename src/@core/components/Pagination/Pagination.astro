@@ -13,19 +13,18 @@ export interface PaginationProps {
   dataContent?: string;
 }
 
-const { className, groupPerPage = 5, showNavigation = true, showPagination = true, dataContent = '' } = Astro.props;
+const { className, groupPerPage = 5, showNavigation = true, showPagination = true } = Astro.props;
 ---
 
 <div  
   class={`pagination-component w-full h-auto flex justify-between items-center gap-2 
-  ${className?.container}`}
+  ${className?.container || ''}`}
   data-group={JSON.stringify(groupPerPage)}  
-  data-content={JSON.stringify(dataContent)}
 >
   {
     showNavigation && (
-      <div class={`container-navegation w-full flex gap-2 items-center justify-between ${className?.containerNaegation}`}>
-        <button class={`button-navegation button-navigation-prev ${className?.buttonNavegation}`}>
+      <div class={`container-navegation w-full flex gap-2 items-center justify-between ${className?.containerNaegation || ''}`}>
+        <button type="button" aria-label="Página anterior" class={`button-navegation button-navigation-prev ${className?.buttonNavegation || ''}`}>
           <span class="arrow-nevegation arrow-navegation-prev">&lsaquo;</span>
           <span class="max-desktop:hidden">
             Anterior 
@@ -33,10 +32,10 @@ const { className, groupPerPage = 5, showNavigation = true, showPagination = tru
         </button>
         {
           showPagination && (
-            <div class={`container-pagination ${className?.containerPagination}`}></div>
+            <div class={`container-pagination ${className?.containerPagination || ''}`}></div>
           )
         }
-        <button class={`button-navegation button-navigation-next ${className?.buttonNavegation}`}>
+        <button type="button" aria-label="Página siguiente" class={`button-navegation button-navigation-next ${className?.buttonNavegation || ''}`}>
           <span class="max-desktop:hidden">
             Siguiente 
           </span>

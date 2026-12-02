@@ -10,12 +10,12 @@ export interface CardTypeAffinitiesProps {
   className?: string;
   title: string;
   subtitle?: string;
-  affinities?: any;
+  affinities?: Array<{ name: string; url?: string }>;
 }
 
-const { type, className, title, subtitle, affinities } = Astro.props as CardTypeAffinitiesProps;
+const { type, className, title, subtitle, affinities = [] } = Astro.props as CardTypeAffinitiesProps;
 const typeKey = normalizeType([type]);
-const { border, tag, bgCardInternal } = cardThemes[typeKey[0]];
+const { border, bgCardInternal } = cardThemes[typeKey[0]];
 ---
 
 <article 
@@ -31,20 +31,20 @@ const { border, tag, bgCardInternal } = cardThemes[typeKey[0]];
     {title}
   </Typographi>
   {subtitle && (
-    <Typographi component="p" className="text-txt-description4 font-primary-300 text-white/60">
+    <Typographi component="p" className="text-txt-description4 font-primary-300 text-white/70">
       {subtitle}
     </Typographi>
   )}
 
   <div class="flex items-center gap-0.5 mt-1.5 flex-wrap">
-    { affinities.map((tag: string) =>{
-      const type = normalizeType([tag.name]);
+    { affinities.map((tag) => {
+      const [normalizedTag] = normalizeType([tag.name]);
       return (
       <div class={`bg-white/10 rounded-xs py-1 px-0.5 w-6 hover:scale-[1.05] transition-transform duration-200`}>
-         <picture class="flex flex-col items-center justify-between gap-[0.3rem]">
+         <div class="flex flex-col items-center justify-between gap-[0.3rem]">
           <Image
-            src={`/icons/types/${type}.png`}
-            alt={`Icono de tipo ${type}`}
+            src={`/icons/types/${normalizedTag}.png`}
+            alt={`Icono de tipo ${normalizedTag}`}
             width={20}
             height={20}
             class="w-2 h-2"
@@ -53,9 +53,9 @@ const { border, tag, bgCardInternal } = cardThemes[typeKey[0]];
             component="span" 
             className="text-txt-description4 font-primary-300 capitalize text-white"
           >
-              {type}
+              {normalizedTag}
           </Typographi>
-        </picture>
+        </div>
       </div>
       )
     })}

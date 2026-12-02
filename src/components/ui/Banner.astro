@@ -1,5 +1,4 @@
 ---
-import Button from "@/@core/components/Button/Button.astro";
 import ImagesResponsive from "@/@core/components/ImagesResponsive/ImagesResponsive.astro";
 import Typographi from "@/@core/components/Typographi/Typographi.astro";
 import { Image } from "astro:assets";
@@ -9,7 +8,7 @@ export interface BannerUIProps{
   name?: string;
   description?: string;
   image?: string;
-  type?: string;
+  type?: any[];
   number?: number;
   singlePage?: boolean;
   idx?: number;
@@ -17,14 +16,12 @@ export interface BannerUIProps{
 
 const { name, description, image, type, number, singlePage, idx } = Astro.props;
 
-const types = type?.map(({type}:any) =>{
-  return type.name
-})
+const types = Array.isArray(type)
+  ? type.map(({ type }: any) => type.name)
+  : ["normal"];
 
 // Normalizar el tipo a español
-const normalizedType = type 
-? normalizeType(types) 
-: "normal";
+const normalizedType = normalizeType(types);
 
 // Importar dinámicamente las imágenes según el tipo
 const bgDesktop = `/images/banners_desktop/${normalizedType[0]}.webp`;
@@ -61,7 +58,7 @@ const iconMedal = Array.of(...normalizedType);
         iconMedal.length > 0 && (
           <div class="flex gap-0.5 mt-1">
             {iconMedal.map((medal) => (
-              <picture class="flex flex-col items-center justify-between gap-1 rounded-xs bg-black/30 p-1">
+              <div class="flex flex-col items-center justify-between gap-1 rounded-xs bg-black/30 p-1">
                 <Image
                   src={`/icons/medals/${medal}.png`}
                   alt={`Icono de tipo ${medal}`}
@@ -69,8 +66,8 @@ const iconMedal = Array.of(...normalizedType);
                   height={20}
                   class="w-4 h-4"
                 />
-                <label for="" class="text-white text-xs font-primary-600 uppercase">{medal}</label>
-              </picture>
+                <span class="text-white text-xs font-primary-600 uppercase">{medal}</span>
+              </div>
             ))}
             <Typographi 
               component="span" 
@@ -101,14 +98,13 @@ const iconMedal = Array.of(...normalizedType);
           class="cursor-pointer w-20 desktop:w-full xl:w-[80%] h-auto"
         >
           <Image
-            loading="lazy"
             src={image}
             alt={name || "Pokemon"}
             title={`Más información de ${name}`}
             width={200}
             height={200}
             class="pokemon_image object-fill w-20 desktop:w-full xl:w-[80%] h-auto aspect-square"
-            loading="lazy"
+            loading="eager"
             decoding="async"
             fetchpriority="high"
             quality={30}

@@ -15,11 +15,11 @@ import Pagination from "@/@core/components/Pagination/Pagination.astro";
 const pokemonResults = await getPokemonLimit(COUNT_POKEMONS);
 const pokemonsAll: PokemonDetails[] = await Promise.all(
       pokemonResults.results.map(async (pokemon) => {
-        const data = await getNamePokemon(pokemon.name);
+        const [data, speciesData] = await Promise.all([
+          getNamePokemon(pokemon.name),
+          getSpecies(pokemon.name),
+        ]);
         const type = data.types.map((type: any) => type.type.name);
-        
-        // Obtener generación desde la API de species
-        const speciesData: any = await getSpecies(pokemon.name);
         const generation = speciesData.generation?.name;
 
         return {
@@ -27,7 +27,9 @@ const pokemonsAll: PokemonDetails[] = await Promise.all(
           image: data.sprites?.versions?.['generation-viii']?.['brilliant-diamond-shining-pearl']?.front_default
           || data.sprites?.versions?.['generation-viii']?.['sword-shield']?.front_default
           || data.sprites?.versions?.['generation-viii']?.['legends-arceus']?.front_default
-          || data.sprites.other?.dream_world.front_default,
+          || data.sprites.other?.dream_world.front_default
+          || data.sprites.other?.['official-artwork']?.front_default
+          || data.sprites.front_default,
           type: normalizeType(type),
           typeEn: type,
           number: data.id,
@@ -54,17 +56,21 @@ const pokemonsAll: PokemonDetails[] = await Promise.all(
       placeholder="Buscar tu Pokémon..."
     />
 
-    <h3 class="text-txt-description2 font-primary-300">
-      {pokemonsAll.length} Pókemon <span class="tex-white">encontrados</span>
+    <h3 id="pokemon-count" class="text-txt-description2 font-primary-300">
+      {pokemonsAll.length} Pókemon <span class="text-white">encontrados</span>
     </h3>
 
-    <ul class="grid movil:grid-cols-2 desktop:grid-cols-3 movil:gap-0.5 desktop:gap-1.5 items-center justify-center max-desktop:mb-6">
+    <ul id="pokemon-grid" class="grid movil:grid-cols-2 desktop:grid-cols-3 movil:gap-0.5 desktop:gap-1.5 items-center justify-center max-desktop:mb-6">
       {
         pokemonsAll.map(({ name, image, type, number, typeEn, generation }, idx) => {
           return (
             <li 
               class={`h-full ${idx % 2 === 0 && 'last:max-desktop:col-span-2'}`}
               data-idx={idx}
+              data-name={name}
+              data-number={number}
+              data-types={type.join(',')}
+              data-generation={generation || ''}
             >
               <a 
                 href={`/pokemon/${name}`}
@@ -85,7 +91,6 @@ const pokemonsAll: PokemonDetails[] = await Promise.all(
       }
     </ul>
     <Pagination
-      dataContent={pokemonsAll}
       groupPerPage={12}
     />
 
@@ -96,7 +101,3 @@ const pokemonsAll: PokemonDetails[] = await Promise.all(
     </div>
   </section>
 </Layout>
-
-<script define:vars={{ pokemonsAll }}>
-  window.pokemonsData = pokemonsAll;
-</script>
