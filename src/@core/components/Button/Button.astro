@@ -2,11 +2,12 @@
 interface Props {
   variant?: "primary" | "secondary" | "outline";
   className?: string;
+  [key: string]: any;
 }
 
-const { className = "", variant = "primary", className: customClassName = "" } = Astro.props;
+const { className = "", variant = "primary", type = "button", ...rest } = Astro.props as Props;
 ---
 
-<button class={`Button Button--${variant} ${className} ${customClassName}`} {...Astro.props}>
+<button type={type} class={`Button Button--${variant} ${className}`.trim()} {...rest}>
   <slot />
 </button>

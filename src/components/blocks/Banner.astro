@@ -1,5 +1,5 @@
 ---
-import { getIdPokemon, getNamePokemon, getSpecies } from "@/services/api.services";
+import { getIdPokemon, getSpecies } from "@/services/api.services";
 import IdBanners from "@/data/data.json";
 import SwiperSlider from "@/@core/components/Swiper/SwiperSlider.astro";
 import Banner from "../ui/Banner.astro";
@@ -15,52 +15,51 @@ const { singlePage = false, dataPokemon, idx = 0 } = Astro.props as BannerProps;
 // Data API - Envolviendo en función async
 const idBanners = IdBanners.idBanners;
 
-const pokemonFromBanner = await Promise.all(
-  idBanners.map(async (id: number) => {
-    const pokemon = await getIdPokemon(id);
-    const species = await getSpecies(id);
-    const primaryType: any[] | string  = pokemon.types || "normal";
+const pokemonFromBanner = singlePage
+  ? []
+  : await Promise.all(
+      idBanners.map(async (id: number) => {
+        const [pokemon, species] = await Promise.all([
+          getIdPokemon(id),
+          getSpecies(id),
+        ]);
+        const primaryType: any[] | string = pokemon.types || "normal";
+        const rawDescription =
+          species.flavor_text_entries.find(({ language }) => language.name === "es")?.flavor_text ||
+          species.flavor_text_entries.find(({ language }) => language.name === "en")?.flavor_text;
 
-    return {
-      name: pokemon.name,
-      image: pokemon.sprites.other?.dream_world.front_default,
-      type: primaryType,
-      number: pokemon.id,
-      description: species.flavor_text_entries.find(({language}: { language: { name: string } }) => language.name === "es")?.flavor_text
-    };
-  }),
-);
+        return {
+          name: pokemon.name,
+          image: pokemon.sprites.other?.dream_world.front_default,
+          type: primaryType,
+          number: pokemon.id,
+          description: rawDescription?.replace(/[\n\f\r]+/g, " ").trim(),
+        };
+      }),
+    );
 ---
 
 <section id="banner-section" class="movil:h-60 desktop:h-[70vh] relative">
-  {
-    singlePage 
-    ? (
-      <Banner
-        {...dataPokemon}
-        singlePage={singlePage}
-        idx={idx}
-      />
-      )
-    : (
-      <SwiperSlider
-        Component={Banner}
-        slideProps={pokemonFromBanner}
-        swiperContainer="h-full"
-        swiperWrapper="h-full"
-        swiperSlide="h-full overflow-hidden"
-        swiperPagination=""
-        swiperButtonPrev=""
-        swiperButtonNext=""
-        options={{
-          effect: "fade",
-          speed: 4000,
-          loop: true,
-          autoplay: {
-            delay: 5000,
-          },
-        }}
-      />
-      ) 
-  }
+  {singlePage ? (
+    <Banner {...dataPokemon} singlePage={singlePage} idx={idx} />
+  ) : (
+    <SwiperSlider
+      Component={Banner}
+      slideProps={pokemonFromBanner}
+      swiperContainer="h-full"
+      swiperWrapper="h-full"
+      swiperSlide="h-full overflow-hidden"
+      swiperPagination=""
+      swiperButtonPrev=""
+      swiperButtonNext=""
+      options={{
+        effect: "fade",
+        speed: 4000,
+        loop: true,
+        autoplay: {
+          delay: 5000,
+        },
+      }}
+    />
+  )}
 </section>

@@ -27,3 +27,29 @@ export interface GenerationProps {
         end: number;
     };
 }
+
+export interface PokemonSpeciesProps {
+    id: number;
+    name: string;
+    generation?: {
+        name: string;
+        url: string;
+    };
+    evolution_chain: {
+        url: string;
+    };
+    flavor_text_entries: Array<{
+        flavor_text: string;
+        language: {
+            name: string;
+            url: string;
+        };
+    }>;
+    varieties?: Array<{
+        is_default: boolean;
+        pokemon: {
+            name: string;
+            url: string;
+        };
+    }>;
+}

@@ -20,7 +20,7 @@ const {
 } = Astro.props;
 ---
 
-<form class="SearchFilter flex flex-col gap-2 h-fill">
+<form id="searchFilterForm" class="SearchFilter flex flex-col gap-2 h-fill">
   <div class="w-full flex movil:flex-col desktop:flex-row gap-1.5">
     <div class="movil:w-full desktop:w-[60%] flex flex-col gap-0.5">
       {
@@ -71,11 +71,11 @@ const {
   <div class="flex gap-1 items-center">
     <span id="generationTag" class="hidden font-primary-300 text-txt-description3 rounded-xs px-1.5 py-0.5 bg-white/10 text-white">Generación</span>
     <span id="typeTag" class="hidden font-primary-300 text-txt-description3 rounded-xs px-1.5 py-0.5 bg-white/10 text-white">Tipo</span>
-    <a id="clearFilters" href="/" class="hidden">
-      <span class="font-primary-300 text-txt-description3 underline cursor-pointer text-white">
+    <button type="button" id="clearFilters" class="hidden cursor-pointer">
+      <span class="font-primary-300 text-txt-description3 underline text-white">
         Limpiar filtros
       </span>
-    </a>
+    </button>
 
   </div>
 </form>
